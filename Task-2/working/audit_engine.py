@@ -76,7 +76,8 @@ def parse_timestamp(value, default_tz=UTC, day_first=False):
     formats = []
     if day_first:
         formats += ["%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M", "%d/%m/%Y"]
-    formats += ["%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S%z",
+    formats += ["%Y-%m-%d %H:%M:%S %Z", "%Y-%m-%d %H:%M %Z",
+                "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S%z",
                 "%Y-%m-%dT%H:%M:%S.%f%z", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d"]
     dt = None
     for fmt in formats:
