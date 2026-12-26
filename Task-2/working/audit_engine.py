@@ -299,13 +299,15 @@ def main():
         if a["person_account"] and not p:
             add("UNMATCHED_ACCOUNT","AR-6",sys,a["account"],None,"Enabled person account could not be matched to exactly one employee or contractor using the policy matching order.", "High")
             continue
-        if a["person_account"] and p and sys in ("booking_console","finance","vpn"):
-            title = clean(p.get("job_title"))
-            allowed = role_matrix.get(title, {}).get(sys, set())
-            extras = sorted(a["roles"] - allowed)
-            if extras:
-                add("EXCESS_ROLE","AR-4",sys,a["account"],p,f"Current job title '{title}'; roles/groups not allowed by role_matrix.csv: {', '.join(extras)}.", "Medium")
-            # AR-5: last activity before 90-day window, or never used and created >30 days ago.
+        if a["person_account"] and p:
+            # AR-4 applies only to booking_console, finance and vpn.
+            if sys in ("booking_console","finance","vpn"):
+                title = clean(p.get("job_title"))
+                allowed = role_matrix.get(title, {}).get(sys, set())
+                extras = sorted(a["roles"] - allowed)
+                if extras:
+                    add("EXCESS_ROLE","AR-4",sys,a["account"],p,f"Current job title '{title}'; roles/groups not allowed by role_matrix.csv: {', '.join(extras)}.", "Medium")
+            # AR-5 applies to person accounts in all four systems, including directory.
             activity = a["activity"]
             dormant = bool(activity and activity < WINDOW_START)
             if not activity:
