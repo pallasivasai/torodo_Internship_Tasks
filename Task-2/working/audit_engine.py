@@ -324,16 +324,18 @@ def main():
                     activity_text = f"Latest activity {activity.strftime('%Y-%m-%d %H:%M:%S %Z')} is before 2026-09-01 00:00 IST."
                 add("DORMANT","AR-5",sys,a["account"],p,activity_text,"Low")
 
-    # AR-7 and AR-8 for enabled non-person accounts.
+    # AR-7 applies only to enabled non-person accounts. AR-8 applies to every
+    # registered non-person account, whether enabled or disabled.
     for a in accounts:
-        if a["person_account"] or not enabled(a["system"], a["row"]):
+        if a["person_account"]:
             continue
         sys, account = a["system"], a["account"]
         reg = register.get((sys, account))
-        is_finance_shared = sys == "finance" and clean(a["row"].get("type")).casefold() == "shared"
-        if not reg or is_finance_shared:
-            why = "Shared login in finance is prohibited." if is_finance_shared else "Enabled non-person account is absent from service_accounts_register.csv for this system."
-            add("UNREGISTERED_SERVICE","AR-7",sys,account,None,why,"Medium")
+        if enabled(sys, a["row"]):
+            is_finance_shared = sys == "finance" and clean(a["row"].get("type")).casefold() == "shared"
+            if not reg or is_finance_shared:
+                why = "Shared login in finance is prohibited." if is_finance_shared else "Enabled non-person account is absent from service_accounts_register.csv for this system."
+                add("UNREGISTERED_SERVICE","AR-7",sys,account,None,why,"Medium")
         if reg:
             owner_id = clean(reg.get("owner_employee_id"))
             owner = by_person_id.get(owner_id)
