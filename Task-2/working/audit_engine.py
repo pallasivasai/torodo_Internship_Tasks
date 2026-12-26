@@ -351,7 +351,7 @@ def main():
 
     # SOD conflicts: collect enabled person-account roles; suppress people with AR-1/AR-3.
     roles_by_person = defaultdict(lambda: defaultdict(set))
-    account_by_person_system = defaultdict(lambda: defaultdict(list))
+    accounts_by_person_system = defaultdict(lambda: defaultdict(list))
     for a in accounts:
         p = a["person"]
         if not p or not a["person_account"] or not enabled(a["system"],a["row"]):
@@ -360,19 +360,29 @@ def main():
         if pid in person_has_exit_finding:
             continue
         roles_by_person[pid][a["system"]].update(a["roles"])
-        account_by_person_system[pid][a["system"]].append(a["account"])
+        accounts_by_person_system[pid][a["system"]].append(
+            {"account": a["account"], "roles": a["roles"]}
+        )
     for pid, systems in roles_by_person.items():
         p = by_person_id.get(pid)
         for rule, sa, ra, sb, rb in SOD_RULES:
             if ra in systems.get(sa,set()) and rb in systems.get(sb,set()):
+                # Include only accounts that actually carry the conflicting role(s).
+                accounts_a = sorted({
+                    item["account"]
+                    for item in accounts_by_person_system[pid][sa]
+                    if ra in item["roles"]
+                })
+                accounts_b = sorted({
+                    item["account"]
+                    for item in accounts_by_person_system[pid][sb]
+                    if rb in item["roles"]
+                })
                 if rule == "SOD-4":
-                    accts = sorted(account_by_person_system[pid].get(sa,[]))
-                    bccts = sorted(account_by_person_system[pid].get(sb,[]))
-                    acct = (accts[0] if accts else "") + "; " + (bccts[0] if bccts else "")
+                    acct = (accounts_a[0] if accounts_a else "") + "; " + (accounts_b[0] if accounts_b else "")
                     sysname = "booking_console+finance"
                 else:
-                    all_accts = sorted(set(account_by_person_system[pid].get(sa,[]) + account_by_person_system[pid].get(sb,[])))
-                    acct = "; ".join(all_accts)
+                    acct = "; ".join(sorted(set(accounts_a + accounts_b)))
                     sysname = sa
                 ev = f"Person holds enabled role {ra} in {sa} and enabled role {rb} in {sb}; conflicts with {rule}."
                 add("SOD_CONFLICT",rule,sysname,acct,p,ev,"High")
