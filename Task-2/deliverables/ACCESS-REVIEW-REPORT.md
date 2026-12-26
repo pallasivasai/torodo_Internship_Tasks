@@ -1,105 +1,176 @@
 # Task 2: Quarterly User Access Review
 
-**Organisation:** Ghatpath Coach Lines Pvt Ltd (fictional training dataset)  
-**Review date:** 30 November 2026  
-**Export snapshot:** 09:00 IST  
-**Prepared for:** Torodo Cyber Security Internship
+> **Torodo Cyber Security Internship** · **Ghatpath Coach Lines Pvt Ltd**  
+> **Review date:** 30 November 2026 &nbsp;|&nbsp; **Export snapshot:** 09:00 IST  
+> **Assessment:** Automated first-pass completed; human verification remains open.
 
-## 1. Executive summary
+---
 
-An automated first-pass review generated **59 findings** across the staff directory, Booking Console, Finance System and VPN. Torodo's supplied findings shape checker returned **17 PASS and 0 FAIL**.
+## Executive dashboard
 
-The checker confirms file structure, allowed values, severities, source-account references, person references and duplicate checks. It does **not** establish that every finding is analytically correct or that the review is complete. Manual evidence review and source-to-output reconciliation remain necessary.
+| Review metric | Result | Interpretation |
+|---|---:|---|
+| Total findings generated | **59** | Across four in-scope systems |
+| Official checker | **17 PASS / 0 FAIL** | Structure and reference checks passed |
+| AR-1 to AR-8 findings | **53** | Account lifecycle and access-control findings |
+| SoD conflicts | **6** | Segregation-of-duties rules triggered |
+| Manual audit sign-off | **Pending** | Required before final completion |
 
-## 2. Objective and scope
+### Findings by severity
 
-The objective is to identify access that may remain enabled after an employee's permitted end date or a contractor's access period, detect activity after access should have ended, and identify other access-control concerns under the supplied policy.
-
-Systems in scope:
-- Staff directory (`directory`)
-- Booking Console (`booking_console`)
-- Finance System (`finance`)
-- Remote-access VPN (`vpn`)
-
-The review uses the policy's 30 November 2026 review date, 09:00 IST export snapshot, identity-matching order, enabled-state definitions, date/time conventions, rule precedence, severity levels and remediation instructions.
-
-## 3. Methodology
-
-1. Read the supplied access policy and role/separation-of-duties matrices.
-2. Use the latest `join_date` record as the current HR record where employee IDs are duplicated.
-3. Apply the policy's ordered identity-matching rules; do not infer identity from initials, partial names or guesses.
-4. Evaluate enabled states separately for each system. A Locked Booking Console account is treated as enabled.
-5. Compare UTC activity timestamps after conversion to IST; treat the final permitted day as inclusive through 23:59:59 IST.
-6. Apply AR-1 through AR-8 and SOD-1 through SOD-4, including the stated precedence.
-7. Generate findings locally and validate the output using Torodo's supplied `tools/check_findings.py` checker.
-
-## 4. Findings summary
-
-| Finding type | Rule | Count |
+| Severity | Findings | Share |
 |---|---:|---:|
-| Leaver account enabled | AR-1 | 9 |
-| Post-exit activity | AR-2 | 3 |
-| Expired contractor account enabled | AR-3 | 3 |
-| Excess role | AR-4 | 19 |
-| Dormant account | AR-5 | 11 |
-| Unmatched enabled person account | AR-6 | 4 |
-| Unregistered service/non-person account | AR-7 | 3 |
-| Orphaned service-account owner | AR-8 | 1 |
-| Separation-of-duties conflict | SOD-1 to SOD-4 | 6 |
-| **Total** | | **59** |
+| Critical | **3** | 5.1% |
+| High | **22** | 37.3% |
+| Medium | **23** | 39.0% |
+| Low | **11** | 18.6% |
+| **Total** | **59** | **100%** |
 
-### Separation-of-duties breakdown
+### Findings distribution
 
-| Rule | Count |
-|---|---:|
-| SOD-1 | 1 |
-| SOD-2 | 1 |
-| SOD-3 | 2 |
-| SOD-4 | 2 |
-| **Total** | **6** |
+```mermaid
+pie showData
+    title Findings by rule family
+    "AR-1 Leaver enabled" : 9
+    "AR-2 Post-exit activity" : 3
+    "AR-3 Contractor expired" : 3
+    "AR-4 Excess role" : 19
+    "AR-5 Dormant" : 11
+    "AR-6 Unmatched account" : 4
+    "AR-7 Unregistered service" : 3
+    "AR-8 Orphaned owner" : 1
+    "SoD conflicts" : 6
+```
 
-## 5. Validation status
+## 1. Objective
 
-Torodo's supplied checker reported **17 PASS and 0 FAIL**. It confirmed:
-- Exact required CSV header and nine-column rows.
-- Allowed finding types, rule references, severities and system values.
-- Unique finding IDs and no duplicate findings for the same rule and account.
-- Account references exist in the named system exports.
-- Person references exist in the HR roster or contractor list where required.
-- Evidence and action fields are populated.
+Assess whether employee and contractor access remains appropriate at the 30 November 2026 review date, identify access that should have ended, detect post-exit activity, and report other access-control issues under the supplied access policy.
 
-This is a shape and reference validation only. It is not a substitute for manual audit testing.
+## 2. Scope
 
-## 6. Priority and remediation
+| System | Export reviewed | Purpose |
+|---|---|---|
+| Staff directory | `directory_accounts.csv` | Directory identities and account status |
+| Booking Console | `booking_console_users.csv` | Booking and refund permissions |
+| Finance System | `finance_users.csv` | Finance identities and payment roles |
+| Remote-access VPN | `vpn_accounts.csv`, `vpn_sessions.csv` | VPN access and session activity |
 
-The policy identifies post-exit activity as the most urgent concern. For each such case, the prescribed response is to escalate to the security lead immediately as a possible incident, disable the person's accounts, preserve relevant logs and avoid contacting the former employee.
+HR reference sources: `hr_roster.csv` and `contractors.csv`. Policy references: `ACCESS-POLICY.md`, `role_matrix.csv`, `sod_rules.csv` and `service_accounts_register.csv`.
 
-Other remediation should follow the policy:
-- **Leaver-enabled / expired-contractor accounts:** disable within one working day; notify the contractor sponsor for expired contractor access.
-- **Unmatched enabled person accounts:** disable within one working day unless an owner is found and recorded.
-- **Separation-of-duties conflicts:** remove one conflicting role or obtain a signed exception with a compensating control.
-- **Excess roles:** remove extra roles within five working days.
-- **Unregistered service accounts:** register an owner within five working days or disable; replace shared finance logins with named accounts.
-- **Orphaned service-account owners:** assign a new owner within five working days.
-- **Dormant accounts:** obtain manager confirmation; disable if no response within ten working days.
+## 3. Review approach
+
+```mermaid
+flowchart TD
+    A["HR roster and contractor register"] --> C["Resolve identity using policy matching order"]
+    B["Four system exports and VPN sessions"] --> C
+    P["Access policy, role matrix and SoD rules"] --> D["Evaluate enabled state, dates and permissions"]
+    C --> D
+    D --> E["Apply AR-1 to AR-8 and SOD-1 to SOD-4"]
+    E --> F["Generate local findings.csv"]
+    F --> G["Run Torodo shape checker"]
+    G --> H["Manual evidence review and reconciliation"]
+    H --> I["Final report and remediation communication"]
+```
+
+The review followed these principles:
+
+1. For duplicate employee IDs, use the HR record with the latest `join_date`.
+2. Match identities only by the ordered policy rules; do not use initials, partial names or guesses.
+3. Treat Booking Console `Active` and `Locked` statuses as enabled.
+4. Convert UTC timestamps to IST before comparing them with HR/contractor dates.
+5. Treat an employee exit date or contractor `access_end` as the last permitted day, inclusive through 23:59:59 IST.
+6. Apply the 90-day activity window beginning 1 September 2026 00:00 IST.
+7. Apply precedence: AR-1/AR-3 suppress AR-4/AR-5 for that account and suppress SoD for that person; AR-2 remains additional.
+
+## 4. Detailed findings summary
+
+| Rule | Finding | Severity | Count | Policy response |
+|---|---|---|---:|---|
+| AR-1 | Leaver account enabled | High | **9** | Disable within 1 working day |
+| AR-2 | Post-exit activity | Critical | **3** | Escalate immediately; disable accounts; preserve logs |
+| AR-3 | Expired contractor account enabled | High | **3** | Disable within 1 working day; notify sponsor |
+| AR-4 | Excess role | Medium | **19** | Remove extra roles within 5 working days |
+| AR-5 | Dormant account | Low | **11** | Manager confirms need; disable after 10 working days without reply |
+| AR-6 | Unmatched enabled person account | High | **4** | Disable within 1 working day unless owner is found and recorded |
+| AR-7 | Unregistered service/non-person account | Medium | **3** | Register owner within 5 working days or disable |
+| AR-8 | Orphaned service-account owner | Medium | **1** | Assign a new owner within 5 working days |
+| SOD-1–4 | Segregation-of-duties conflict | High | **6** | Remove one role or obtain signed exception and compensating control |
+| | **Total** | | **59** | |
+
+### SoD rule breakdown
+
+| SoD rule | Conflict described by policy | Count |
+|---|---|---:|
+| SOD-1 | Finance payment creator + payment approver | **1** |
+| SOD-2 | Finance vendor master + payment approver | **1** |
+| SOD-3 | Booking refund initiator + refund approver | **2** |
+| SOD-4 | Booking refund approver + Finance payment creator | **2** |
+| | **Total** | **6** |
+
+## 5. Access review register
+
+The policy requires a person/system/problem/action table. The public repository intentionally does not reproduce employee names, contractor names, usernames, account identifiers or other account-level records. Those details must be checked against the private local `findings.csv` and source exports before the reviewer-facing register is shared through an approved, access-controlled channel.
+
+| Person / reference | System | Problem to record | Required action |
+|---|---|---|---|
+| Complete from locally verified AR-1 rows | Directory / other affected system | Leaver still has enabled access | Disable within 1 working day |
+| Complete from locally verified AR-2 rows | System shown in each finding | Activity after final permitted access date | Escalate to security lead; disable access; preserve logs |
+| Complete from locally verified AR-3 rows | System shown in each finding | Contractor access period expired but account remains enabled | Disable within 1 working day; notify sponsor |
+
+**Do not submit this template as a completed person-level register.** Replace the instructions with verified, policy-permitted entries in the reviewer copy. Do not invent or infer identities.
+
+## 6. Priority assessment
+
+**Highest priority: AR-2 post-exit activity (3 findings).** The policy treats this as a possible security incident. Escalate to the security lead today, disable all accounts belonging to the affected person, preserve logs and do not contact the former employee.
+
+The remaining remediation deadlines are those shown in the detailed findings table. Actions should be tracked to completion by the responsible system owners.
 
 ## 7. IT team communication
 
+**Subject: Quarterly user access review — priority remediation required**
+
 Hi IT Team,
 
-The quarterly user access review identified accounts that require follow-up, including enabled access associated with leavers or expired contractors, and activity recorded after a person's permitted access end date.
+The quarterly user access review has identified access-control findings that require follow-up, including enabled access associated with leavers and expired contractors, as well as activity recorded after a person's permitted access end date.
 
-Please prioritise the post-exit activity cases as potential security incidents. Escalate them to the security lead, disable the relevant person's accounts, preserve the logs and investigate in accordance with the access policy. Please also complete the remaining access-removal and ownership actions within the policy timelines and confirm when they are resolved.
+Please treat the post-exit activity cases as the highest priority and escalate them to the security lead as possible incidents. Disable the relevant person's accounts, preserve all related logs and investigate in line with the access policy. Please also complete the remaining access-removal, role-correction and service-account ownership actions within their prescribed timelines, and confirm when each action is resolved.
 
 Thank you,  
 Security Review Team
 
-## 8. Limitations and next steps
+## 8. Validation and quality assurance
 
-This document reports aggregate results only. Account-level names, email addresses, usernames, employee/contractor identifiers, session details and the detailed findings export are intentionally not included in this public repository.
+| Check | Result |
+|---|---|
+| Torodo supplied checker | **17 PASS / 0 FAIL** |
+| Required CSV header and row shape | PASS |
+| Allowed finding types, rule references and severities | PASS |
+| System names and exact account references | PASS |
+| Person ID references and required person IDs | PASS |
+| Unique finding IDs and duplicate rule/account check | PASS |
+| Evidence and action fields populated | PASS |
+| Independent analytical verification | **Pending** |
+| Source-to-output reconciliation | **Pending** |
+| Four genuine source-data quality issues documented | **Pending** |
+| Identity map completed and reconciled | **Pending** |
 
-Before treating the review as final, the analyst must complete the human review checklist, independently verify each finding against the local source exports, check boundary dates and identity matches, review the actual account carrying each conflicting SoD role, document at least four genuine source-data quality issues with evidence, and reconcile the final report and identity map to the source exports.
+The checker validates shape and source references. It does not prove that the analytical decision behind each finding is correct or that all relevant findings have been identified.
 
-## 9. Privacy
+## 9. Limitations and next steps
 
-The source kit and account-level findings remain on the local workstation. Do not commit raw exports, the source ZIP, or account-level findings to this public repository. Publish only content permitted by the task instructions and reviewed for sensitive or identifying information.
+Before final sign-off:
+
+1. Manually verify every AR-1, AR-2 and AR-3 case against the HR/contractor record and relevant system export.
+2. Sample and document identity matches, timestamp boundaries, Locked accounts, contractor expiry and each SoD conflict.
+3. Confirm that each SoD row names the account(s) that actually hold the conflicting roles.
+4. Build and reconcile an identity map covering every account in every export exactly once, as required by the full-project checklist.
+5. Document at least four genuine data-quality issues with source file/field/value evidence.
+6. Complete the human-review checklist and reconcile final report totals to the final findings file.
+
+## 10. Privacy and publication
+
+The raw task ZIP, HR/system exports, VPN session data and account-level findings remain on the local workstation. They must not be committed to this public repository. Share a person-level register only through a channel and access setting explicitly permitted by the task instructions and reviewed for privacy.
+
+---
+
+**Report status:** First-pass aggregate report — not yet final audit sign-off.
