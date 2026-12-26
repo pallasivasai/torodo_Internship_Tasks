@@ -1,0 +1,14 @@
+# Never commit Torodo source exports or the ZIP kit
+*.zip
+local-task-kit/
+source-data/
+exports/
+hr/
+private/
+*.xlsx
+*.ods
+*.sqlite
+
+# Local generated analysis results (review and deliberately copy only approved outputs)
+working/private-outputs/
+working/*.local.csv
